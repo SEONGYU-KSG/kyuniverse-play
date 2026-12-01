@@ -82,6 +82,7 @@ textarea{min-height:260px;font-family:"Noto Serif KR",serif;line-height:1.6}
 .k.dim{opacity:.35}
 .k.down{background:#b5352acc}
 .mid{display:flex;gap:8px;pointer-events:auto;align-items:flex-end}
+.center{display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
 .sb{position:relative;width:64px;height:64px;border-radius:50%;border:3px solid #fff;color:#fff;font-family:"Noto Serif KR",serif;font-size:32px;font-weight:900;cursor:pointer;touch-action:none;overflow:hidden;padding:0;box-shadow:0 3px 8px #0006}
 .sb.ga{background:var(--gold)}.sb.gong{background:var(--red)}.sb.su{background:var(--blue)}
 .sb .cd{position:absolute;inset:0;background:conic-gradient(#000000b8 var(--p,0%),transparent 0)}
@@ -115,7 +116,7 @@ td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 td.n,th.n{text-align:right;white-space:nowrap}
 tr.me td{background:var(--warnbg);font-weight:700}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-@media(max-width:600px){#ctrl .mid{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px)}#mini{width:112px;height:112px}#feed{top:176px}.k{font-size:26px}.sb{width:58px;height:58px;font-size:28px}#rank{font-size:30px}#fx{top:80px}#toast .big{font-size:44px}#toast{font-size:16px}}
+@media(max-width:600px){#ctrl .mid{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px)}.k{width:clamp(58px,16vw,80px);height:clamp(58px,16vw,80px)}#mini{width:112px;height:112px}#feed{top:176px}.k{font-size:26px}.sb{width:58px;height:58px;font-size:28px}#rank{font-size:30px}#fx{top:80px}#toast .big{font-size:44px}#toast{font-size:16px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -127,6 +128,7 @@ tr.me td{background:var(--warnbg);font-weight:700}
   <div class="hero">
     <h1 class="hj">漢字 競走<small>한자 경주</small></h1>
     <p class="motto"><span class="hj">千里之行 始於足下</span> — 천 리 길도 한 걸음부터</p>
+    <p id="todayLearn" class="note" style="margin:-6px 0 12px"></p>
     <div class="row" style="margin-bottom:12px;align-items:center">
       <label for="nm" style="font-size:15px;color:var(--sub)">이름</label>
       <input id="nm" type="text" maxlength="8" placeholder="홍길동" style="flex:1 1 140px;width:auto">
@@ -204,7 +206,9 @@ tr.me td{background:var(--warnbg);font-weight:700}
 <!-- 학습 한자 설정 -->
 <section id="hanja" class="scr">
   <div class="panel">
-    <div class="top"><button class="btn" data-go="home">← 처음</button><h2>학습 한자 설정 <small style="font-size:14px;color:var(--sub)">(선생님용)</small></h2></div>
+    <div class="top"><button class="btn" data-go="home">← 처음</button><h2>학습 내용 <small style="font-size:14px;color:var(--sub)">(선생님용)</small></h2></div>
+    <div class="warn" id="learnNow"></div>
+    <h3 style="margin-top:22px">이 기기의 기본 문제 <small>(선생님이 오늘 학습을 고르지 않았거나 인터넷이 안 될 때만 쓰여요)</small></h3>
     <p class="note">한 줄에 한 글자씩: <b class="hj">한자|뜻|음|활용 어휘|성어</b> (어휘·성어는 비워도 돼요. 쉼표·탭으로 나눠도 돼요)<br>예: <span class="hj">學|배울|학|學生(학생)|敎學相長(교학상장)</span></p>
     <div class="row" style="margin:10px 0"><input id="setName" type="text" placeholder="문제 세트 이름 (예: 3학년 2학기 5단원)"></div>
     <textarea id="hjText" spellcheck="false"></textarea>
@@ -234,9 +238,12 @@ tr.me td{background:var(--warnbg);font-weight:700}
   <div id="feed"></div>
   <div id="toast"></div>
   <div id="ctrl">
-    <div class="pad"><button class="k" data-k="left">左<small>왼 좌 ←</small></button><button class="k" data-k="right">右<small>오른 우 →</small></button></div>
-    <div class="mid"><div id="slots" style="display:flex;gap:8px"></div><button class="skb" id="bSkill" hidden></button></div>
-    <div class="pad"><button class="k" data-k="down">後<small>뒤 후 ↓</small></button><button class="k" data-k="up">前<small>앞 전 ↑</small></button></div>
+    <div class="pad"><button class="k" data-k="left">左<small>왼 좌 ←</small></button></div>
+    <div class="center">
+      <div class="mid"><div id="slots" style="display:flex;gap:8px"></div><button class="skb" id="bSkill" hidden></button></div>
+      <div class="pad"><button class="k" data-k="down">後<small>뒤 후 ↓</small></button><button class="k" data-k="up">前<small>앞 전 ↑</small></button></div>
+    </div>
+    <div class="pad"><button class="k" data-k="right">右<small>오른 우 →</small></button></div>
   </div>
 </div>
 <div id="quiz"></div>
@@ -413,6 +420,39 @@ const ST = {
   room: { size: 8, rule: 'solo', course: 'coast', dist: 10, fill: true, cd: 8, bump: true }
 };
 let HANJA = parseHanja(ST.text).list, PROBS = parseProbs(ST.ptext).list;
+/* 오늘의 학습: 선생님이 '학습 관리' 화면에서 고른 묶음 (파이어베이스 learn/) → 모든 놀이가 함께 씀 */
+const LEARN_URL = 'https://seongyu-ksg.github.io/kyuniverse-play/learn/';
+let LEARN = store.get('learnCache', null);
+function curContent() { return LEARN && LEARN.on && parseHanja(LEARN.text || '').list.length + parseProbs(LEARN.ptext || '').list.length > 0 ? { name: LEARN.title, text: LEARN.text, ptext: LEARN.ptext, today: true } : { name: ST.setName, text: ST.text, ptext: ST.ptext, today: false }; }
+function applyContent() {
+  if (typeof G !== 'undefined' && G && G.net && !demo) return;   // 함께하기 중에는 방의 문제를 그대로
+  const c = curContent(), h = parseHanja(c.text || '').list;
+  HANJA = h.length >= 4 ? h : parseHanja(DEFAULT_HANJA).list; PROBS = parseProbs(c.ptext || '').list;
+  if (!c.today) { HANJA = parseHanja(ST.text).list; PROBS = parseProbs(ST.ptext).list; }
+  learnUI();
+}
+function learnUI() {
+  const c = curContent(), nh = parseHanja(c.text || '').list.length, np = parseProbs(c.ptext || '').list.length;
+  const el = document.getElementById('todayLearn');
+  if (el) el.innerHTML = c.today ? `<b>오늘의 학습</b> · ${esc(c.name)} <span class="tag">한자 ${nh}</span><span class="tag">문제 ${np}</span>` : '오늘의 학습이 아직 정해지지 않아 기본 한자로 해요.';
+  const ln = document.getElementById('learnNow');
+  if (ln) ln.innerHTML = (c.today ? `지금 놀이에 쓰이는 내용: <b>선생님이 고른 오늘의 학습</b> — ${esc(c.name)} (한자 ${nh}자 · 문제 ${np}개)` : '지금은 <b>이 기기의 기본 문제</b>로 하고 있어요. 선생님이 학습 관리 화면에서 오늘 학습을 고르면 모든 학생 화면에 저절로 바뀌어요.') +
+    `<br><a href="${LEARN_URL}" target="_blank" rel="noopener">학습 관리 화면 열기 (선생님 구글 로그인)</a> — 모든 학습 묶음을 넣어 두고, 오늘 학습·복습을 골라요.`;
+}
+async function learnListen() {
+  if (learnListen.on) return; learnListen.on = true;
+  NET.on('learn/pick', async pick => {
+    const ids = Object.entries((pick && pick.ids) || {}).filter(([, v]) => v === 'today' || v === 'review');
+    if (!ids.length) { LEARN = { on: false }; store.set('learnCache', LEARN); applyContent(); return; }
+    const sets = (await Promise.all(ids.map(async ([id, role]) => { const v = await NET.get('learn/sets/' + id); return v ? { ...v, role } : null; }))).filter(Boolean)
+      .sort((a, b) => (a.role === b.role ? 0 : a.role === 'today' ? -1 : 1) || (a.order || 0) - (b.order || 0));
+    const seen = new Set(), text = [];
+    sets.forEach(x => String(x.hanja || '').split(/\r?\n/).forEach(l => { const h = l.split(/[|\t,]/)[0].trim(); if (h && !seen.has(h)) { seen.add(h); text.push(l.trim()); } }));
+    const title = sets.filter(x => x.role === 'today').map(x => x.title).join(' · ') + (sets.some(x => x.role === 'review') ? ' + 복습 ' + sets.filter(x => x.role === 'review').map(x => x.title).join(' · ') : '');
+    LEARN = { on: true, title: title.replace(/^ \+ /, ''), text: text.join('\n'), ptext: sets.map(x => x.probs || '').join('\n'), at: (pick && pick.at) || 0 };
+    store.set('learnCache', LEARN); applyContent();
+  });
+}
 function parseProbs(t) {
   const list = [], bad = [], LV = { '하': 0, '下': 0, '1': 0, '중': 1, '中': 1, '2': 1, '상': 2, '上': 2, '3': 2 };
   t.split(/\r?\n/).forEach((ln, i) => { ln = ln.trim(); if (!ln) return; const p = ln.split('|').map(x => x.trim()).filter((x, j) => j < 2 || x);
@@ -448,7 +488,7 @@ function show(id) {
   if (id === 'multi') renderMulti();
   if (id === 'room') { if (G && !demo) startDemo(); $('#over').classList.remove('on'); renderRoom(); }
   if (id === 'mount') renderMounts();
-  if (id === 'hanja') { $('#hjText').value = ST.text; $('#pbText').value = ST.ptext; $('#setName').value = ST.setName; checkHanja(); checkProbs(); }
+  if (id === 'hanja') { learnUI(); $('#hjText').value = ST.text; $('#pbText').value = ST.ptext; $('#setName').value = ST.setName; checkHanja(); checkProbs(); }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
 function refreshHome() { const m = MB[ST.on] || MB.pony; $('#nm').value = ST.name; $('#mymount').innerHTML = `<span class="hj">${m.hj}</span> ${m.name}${m.id === 'pony' && !ST.own.has('pony') ? ' (빌림)' : ''}`; }
@@ -562,7 +602,7 @@ NET.set = (p, v) => NET.mode === 'fb' ? NET.db.ref(p).set(v) : lop({ k: 'set', p
 NET.update = (p, v) => NET.mode === 'fb' ? NET.db.ref(p).update(v) : lop({ k: 'upd', p, v });
 NET.push = (p, v) => { if (NET.mode === 'fb') return NET.db.ref(p).push(v); const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return lop({ k: 'set', p: p + '/' + k, v }); };
 NET.on = (p, cb) => {
-  if (NET.mode === 'fb') { const ref = NET.db.ref(p), h = s => cb(s.val()); ref.on('value', h); return () => ref.off('value', h); }
+  if (NET.mode === 'fb') { const ref = NET.db.ref(p), h = s => cb(s.val()); ref.on('value', h, e => console.warn('읽기 막힘: ' + p, e && e.code)); return () => ref.off('value', h); }
   const s = { p, cb, alive: true }; LOCAL.subs.push(s); queueMicrotask(() => s.alive && cb(lget(p)));
   return () => { s.alive = false; LOCAL.subs = LOCAL.subs.filter(x => x !== s); };
 };
@@ -610,7 +650,7 @@ async function openRoom() {
   for (let i = 0; i < 12 && !code; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); let ex; try { ex = await withTimeout(NET.get(roomPath(c) + '/meta'), 10000, '방 코드 확인'); } catch (e) { const x = explainFb(e); alertMsg('방을 만들지 못했어요: ' + x[0] + ' ' + x[1].replace(/<[^>]+>/g, '')); return; } if (!ex) code = c; }
   if (!code) { alertMsg('방 코드를 만들지 못했어요. 다시 눌러 주세요.'); return; }
   const meta = { host: NET.uid, hostName: ST.name.slice(0, 8), createdAt: NET.now(), status: 'lobby', cfg: { ...ST.room }, seed: 1 + Math.floor(Math.random() * 99999),
-    hanja: { name: ST.setName, text: ST.text, ptext: ST.ptext }, open: $('#openList').checked };
+    hanja: (({ name, text, ptext }) => ({ name, text, ptext }))(curContent()), open: $('#openList').checked };
   try { await withTimeout(NET.set(roomPath(code) + '/meta', meta), 10000, '방 만들기'); } catch (e) { const x = explainFb(e); alertMsg('방을 만들지 못했어요: ' + x[0] + ' ' + x[1].replace(/<[^>]+>/g, '')); return; }
   NET.onDisc(roomPath(code));
   await enterRoom(code, true);
@@ -690,7 +730,7 @@ function useRoomHanja(h) {
   if (!SAVED_HANJA) SAVED_HANJA = { H: HANJA, P: PROBS };
   const l = parseHanja(h && h.text || '').list; HANJA = l.length >= 4 ? l : parseHanja(DEFAULT_HANJA).list; PROBS = parseProbs(h && h.ptext || '').list;
 }
-function restoreHanja() { if (SAVED_HANJA) { HANJA = SAVED_HANJA.H; PROBS = SAVED_HANJA.P; SAVED_HANJA = null; } }
+function restoreHanja() { SAVED_HANJA = null; const g = G; if (g && g.net) G = null; applyContent(); if (g && g.net) G = g; }
 function beginNetRace(m) {
   if (!m.roster || !m.roster.some(p => p.id === NET.uid)) { $('#rMsg').textContent = '경주가 시작됐어요. 다음 판에 함께해요!'; return; }
   closeQuiz(); $('#over').classList.remove('on');
@@ -781,7 +821,7 @@ function checkHanja() { const r = parseHanja($('#hjText').value); $('#hjMsg').te
 $('#hjText').addEventListener('input', checkHanja);
 function checkProbs() { const r = parseProbs($('#pbText').value); $('#pbMsg').textContent = `문제 ${r.list.length}개 (하 ${r.list.filter(x => x.lv === 0).length} · 중 ${r.list.filter(x => x.lv === 1).length} · 상 ${r.list.filter(x => x.lv === 2).length})` + (r.bad.length ? ` · 형식이 틀린 줄: ${r.bad.slice(0, 8).join(', ')}번째` : ''); return r; }
 $('#pbText').addEventListener('input', checkProbs);
-$('#hjSave').onclick = () => { const r = checkHanja(); if (r.list.length < 4) return; ST.text = $('#hjText').value; ST.setName = $('#setName').value.trim() || '선생님 문제 세트'; HANJA = r.list; store.set('hanjaText', ST.text); store.set('setName', ST.setName); ST.ptext = $('#pbText').value; PROBS = parseProbs(ST.ptext).list; store.set('probText', ST.ptext); checkProbs(); $('#hjMsg').textContent = `저장했어요 · ${ST.setName} (${r.list.length}자)`; };
+$('#hjSave').onclick = () => { const r = checkHanja(); if (r.list.length < 4) return; ST.text = $('#hjText').value; ST.setName = $('#setName').value.trim() || '선생님 문제 세트'; store.set('hanjaText', ST.text); store.set('setName', ST.setName); ST.ptext = $('#pbText').value; store.set('probText', ST.ptext); checkProbs(); applyContent(); $('#hjMsg').textContent = `저장했어요 · ${ST.setName} (${r.list.length}자)`; };
 $('#hjDefault').onclick = () => { $('#hjText').value = DEFAULT_HANJA; $('#pbText').value = DEFAULT_PROBS; $('#setName').value = '기본 한자 50자'; checkHanja(); checkProbs(); };
 $('#hjExport').onclick = () => {
   const data = JSON.stringify({ name: $('#setName').value.trim() || ST.setName, hanja: parseHanja($('#hjText').value).list, problems: parseProbs($('#pbText').value).list }, null, 1);
@@ -1527,8 +1567,10 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 show('home');
+applyContent();
+netInit().then(m => { if (m === 'fb' || m === 'local') learnListen(); });
 requestAnimationFrame(frame);
-window.__race = { get G() { return G; }, startRace, ST }; window.__step = dt => update(dt);
+window.__race = { get G() { return G; }, startRace, ST, NET, hanja: () => HANJA.map(x => x.h).join(""), probs: () => PROBS.length }; window.__step = dt => update(dt);
 }
 </script>
 </body>
