@@ -409,6 +409,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem('hjrace_' + k);
 const Q = new URLSearchParams(location.search);
 const ST = {
   name: Q.get('name') || store.get('name', ''),
+  ticket: Q.get('t') || '',
   own: new Set((Q.get('own') || store.get('own', '')).split(',').filter(Boolean)),
   on: Q.get('on') || store.get('on', 'pony'),
   rider: store.get('rider', { style: 'bok', color: '#2f5d8a' }),
@@ -421,7 +422,7 @@ const ST = {
 };
 let HANJA = parseHanja(ST.text).list, PROBS = parseProbs(ST.ptext).list;
 /* 오늘의 학습: 선생님이 '학습 관리' 화면에서 고른 묶음 (파이어베이스 learn/) → 모든 놀이가 함께 씀 */
-const LEARN_URL = 'https://seongyu-ksg.github.io/kyuniverse-play/learn/';
+const KYU_URL = 'https://script.google.com/macros/s/AKfycbxW3v0IZqUaBF8n_XUeqzRGsrxOfgHAGF1_5o7aM6wdxPqr7QvlQdcJeWNFqcl8NRKLbQ/exec';   // 뀨니버스 배포 주소
 let LEARN = store.get('learnCache', null);
 function curContent() { return LEARN && LEARN.on && parseHanja(LEARN.text || '').list.length + parseProbs(LEARN.ptext || '').list.length > 0 ? { name: LEARN.title, text: LEARN.text, ptext: LEARN.ptext, today: true } : { name: ST.setName, text: ST.text, ptext: ST.ptext, today: false }; }
 function applyContent() {
@@ -437,21 +438,16 @@ function learnUI() {
   if (el) el.innerHTML = c.today ? `<b>오늘의 학습</b> · ${esc(c.name)} <span class="tag">한자 ${nh}</span><span class="tag">문제 ${np}</span>` : '오늘의 학습이 아직 정해지지 않아 기본 한자로 해요.';
   const ln = document.getElementById('learnNow');
   if (ln) ln.innerHTML = (c.today ? `지금 놀이에 쓰이는 내용: <b>선생님이 고른 오늘의 학습</b> — ${esc(c.name)} (한자 ${nh}자 · 문제 ${np}개)` : '지금은 <b>이 기기의 기본 문제</b>로 하고 있어요. 선생님이 학습 관리 화면에서 오늘 학습을 고르면 모든 학생 화면에 저절로 바뀌어요.') +
-    `<br><a href="${LEARN_URL}" target="_blank" rel="noopener">학습 관리 화면 열기 (선생님 구글 로그인)</a> — 모든 학습 묶음을 넣어 두고, 오늘 학습·복습을 골라요.`;
+    '<br>오늘의 학습은 <b>뀨니버스 → 훈장터 → 학습 내용 모아 보기 → 🎯 오늘의 학습</b>에서 정해요. 학습터·성어 배움터·수련터와 함께 바뀌어요.';
 }
-async function learnListen() {
-  if (learnListen.on) return; learnListen.on = true;
-  NET.on('learn/pick', async pick => {
-    const ids = Object.entries((pick && pick.ids) || {}).filter(([, v]) => v === 'today' || v === 'review');
-    if (!ids.length) { LEARN = { on: false }; store.set('learnCache', LEARN); applyContent(); return; }
-    const sets = (await Promise.all(ids.map(async ([id, role]) => { const v = await NET.get('learn/sets/' + id); return v ? { ...v, role } : null; }))).filter(Boolean)
-      .sort((a, b) => (a.role === b.role ? 0 : a.role === 'today' ? -1 : 1) || (a.order || 0) - (b.order || 0));
-    const seen = new Set(), text = [];
-    sets.forEach(x => String(x.hanja || '').split(/\r?\n/).forEach(l => { const h = l.split(/[|\t,]/)[0].trim(); if (h && !seen.has(h)) { seen.add(h); text.push(l.trim()); } }));
-    const title = sets.filter(x => x.role === 'today').map(x => x.title).join(' · ') + (sets.some(x => x.role === 'review') ? ' + 복습 ' + sets.filter(x => x.role === 'review').map(x => x.title).join(' · ') : '');
-    LEARN = { on: true, title: title.replace(/^ \+ /, ''), text: text.join('\n'), ptext: sets.map(x => x.probs || '').join('\n'), at: (pick && pick.at) || 0 };
+/* 오늘의 학습은 뀨니버스(구글 Apps Script)의 훈장터에서 정하고, 여기서는 ?api=learn 으로 받아 와요 (1분마다 새로 확인) */
+async function learnFetch(force) {
+  if (!force && learnFetch.at && Date.now() - learnFetch.at < 60000) return; learnFetch.at = Date.now();
+  try {
+    const r = await fetch(KYU_URL + '?api=learn', { cache: 'no-store' }), o = await r.json();
+    LEARN = o && (o.hanja || o.probs) ? { on: true, title: o.title || '오늘의 학습', text: o.hanja || '', ptext: o.probs || '', at: o.at || 0 } : { on: false };
     store.set('learnCache', LEARN); applyContent();
-  });
+  } catch (e) { console.warn('오늘의 학습을 받지 못했어요 (최근에 받은 내용으로 해요)', e); }
 }
 function parseProbs(t) {
   const list = [], bad = [], LV = { '하': 0, '下': 0, '1': 0, '중': 1, '中': 1, '2': 1, '상': 2, '上': 2, '3': 2 };
@@ -481,7 +477,7 @@ function show(id) {
   if (id === 'home' && R) leaveRoom(true);
   if (id === 'home') restoreHanja();
   document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === id));
-  if (id === 'home') { startDemo(); refreshHome(); }
+  if (id === 'home') { startDemo(); refreshHome(); learnFetch(); }
   if (id === 'solo') renderOpts('#soloOpts', ST.solo, false);
   if (id === 'back') return show(R ? 'room' : 'home');
   if (id !== 'multi' && LOBBYSUB) { LOBBYSUB(); LOBBYSUB = null; }
@@ -1529,6 +1525,22 @@ function hud() {
 }
 
 /* 결과 */
+/* 뀨니버스 엽전: 놀이터에서 들어온 학생만 (입장권 t), 경주마다 한 번 */
+function raceReward(order, me) {
+  if (!ST.ticket) return '<p class="note">뀨니버스 놀이터에서 들어오면 경주 결과로 엽전을 받아요.</p>';
+  const g = G;
+  if (!g.reward) { g.reward = { st: 'wait' };
+    const q = new URLSearchParams({ api: 'race', t: ST.ticket, rank: me.rank, n: order.length, h: order.filter(r => !r.bot && (r.me || !r.ai)).length, ok: me.quiz.ok });
+    fetch(KYU_URL + '?' + q.toString(), { cache: 'no-store' }).then(r => r.json()).then(o => { g.reward = o && !o.error ? { st: 'ok', d: o.d || 0, left: o.left, c: o.c } : { st: 'no', why: o && o.error }; })
+      .catch(() => { g.reward = { st: 'no' }; }).then(() => { if (G === g && $('#over').classList.contains('on')) { const el = $('#rwd'); if (el) el.outerHTML = raceRewardHtml(g.reward); } });
+  }
+  return raceRewardHtml(g.reward);
+}
+function raceRewardHtml(w) {
+  if (!w || w.st === 'wait') return '<p class="note" id="rwd">🪙 엽전을 받는 중…</p>';
+  if (w.st === 'ok') return w.d ? `<p id="rwd" style="font-size:18px">🪙 엽전 <b>+${w.d}냥</b>을 받았어요!${w.c != null ? ` (지갑 ${w.c}냥)` : ''} <span class="note">오늘 남은 보상 ${w.left}판</span></p>` : '<p id="rwd" class="note">🪙 오늘 받을 수 있는 경주 엽전(5판)을 다 받았어요. 내일 또 와요!</p>';
+  return `<p id="rwd" class="note">🪙 엽전을 받지 못했어요${w.why === 'ticket' ? ' (입장권이 지났어요. 뀨니버스 놀이터에서 다시 들어와 주세요)' : ' (연결을 확인해 주세요)'}.</p>`;
+}
 function finishRace() {
   if (!G || demo) return;
   closeQuiz();
@@ -1540,6 +1552,7 @@ function finishRace() {
   const seen = [...me.seen].map(h => { const x = HANJA.find(a => a.h === h) || Object.values({ ...ITEMS, ...TRAPS, ...BONUS }).find(a => a.h === h); return x ? `<span class="tag" style="font-size:14px;padding:4px 10px"><b class="hj">${esc(h)}</b> ${esc(x.hun || (x.m + ' ' + x.e))}</span>` : ''; }).join('');
   $('#overBox').innerHTML = `<h2>${me.rank}위로 도착! <small style="font-size:16px;color:var(--sub)">${n}명 중</small></h2>${teamLine}
   <p class="note">${G.C.name} · ${G.cfg.dist}里(${DISTS[G.cfg.dist].km}km) · ${me.mount.name} · 기술 문제 ${me.quiz.ok}/${me.quiz.n} 맞힘</p>
+  ${raceReward(order, me)}
   <table><thead><tr><th>순위</th><th>이름</th><th>탈것</th><th class="n">기록</th></tr></thead><tbody>${show10.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.rank}</td><td><span class="dot" style="background:${r.col}"></span>${esc(r.me ? (ST.name || '나') : r.name)}</td><td><span class="hj">${r.mount.hj}</span> ${r.mount.name}</td><td class="n">${tm(r)}</td></tr>`).join('')}</tbody></table>
   <h3>오늘 경주에서 만난 한자</h3><div class="row">${seen || '<span class="note">없음</span>'}</div>
   <p class="note" style="margin-top:12px"><b class="hj">里</b>(마을 리)는 거리를 재는 단위로도 써요. 우리나라에서 1리는 약 0.4km라서 10리는 약 4km예요.<br>뀨니버스와 연결하면 이 결과가 기록에 남고 엽전을 받게 돼요(다음 단계).</p>
@@ -1568,7 +1581,7 @@ function frame(now) {
 }
 show('home');
 applyContent();
-netInit().then(m => { if (m === 'fb' || m === 'local') learnListen(); });
+learnFetch(true);
 requestAnimationFrame(frame);
 window.__race = { get G() { return G; }, startRace, ST, NET, hanja: () => HANJA.map(x => x.h).join(""), probs: () => PROBS.length }; window.__step = dt => update(dt);
 }
