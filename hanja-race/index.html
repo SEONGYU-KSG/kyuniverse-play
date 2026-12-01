@@ -507,18 +507,41 @@ function lapply(op) {
 function lop(op) { lapply(op); try { LOCAL.bc && LOCAL.bc.postMessage({ op }); } catch (e) {} }
 
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-async function netInit() {
-  if (NET.mode) return NET.mode;
+/* 진짜 사이트(깃허브 Pages)에서는 연결이 안 되면 '시험 모드'로 몰래 바꾸지 않고, 무엇이 문제인지 보여 줘요 */
+const PREVIEW = !/github\.io$/i.test(location.hostname) || /[?&]test=1/.test(location.search);
+const withTimeout = (pr, ms, what) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no({ code: 'timeout', message: what }), ms))]);
+function explainFb(e) {
+  const c = String(e && (e.code || '') || ''), m = String(e && (e.message || e) || '');
+  if (/operation-not-allowed|admin-restricted/.test(c)) return ['익명 로그인이 꺼져 있어요.', '파이어베이스 → 보안 → Authentication → 로그인 방법 → <b>익명</b> → 사용 설정을 켜고 저장해 주세요.'];
+  if (/configuration-not-found/.test(c)) return ['Authentication이 아직 시작되지 않았어요.', '파이어베이스 → 보안 → Authentication → <b>시작하기</b>를 누른 뒤 익명 로그인을 켜 주세요.'];
+  if (/unauthorized-domain/.test(c)) return ['이 주소가 허락되지 않았어요.', 'Authentication → 설정 → 승인된 도메인에 <b>seongyu-ksg.github.io</b>를 추가해 주세요.'];
+  if (/api-key|invalid-api/.test(c)) return ['파이어베이스 설정값이 맞지 않아요.', '코드 맨 위 firebaseConfig를 다시 확인해 주세요.'];
+  if (/PERMISSION_DENIED|permission_denied|permission/i.test(c + m)) return ['데이터베이스 규칙이 막고 있어요.', '데이터베이스 및 스토리지 → Realtime Database → <b>규칙</b> 탭에 안내한 규칙을 붙여 넣고 <b>게시</b>했는지 확인해 주세요.'];
+  if (c === 'script') return ['파이어베이스 프로그램을 내려받지 못했어요.', '인터넷 연결을 확인하거나, 학교 와이파이가 막고 있으면 휴대폰 데이터로 해 보세요.'];
+  if (c === 'timeout') return ['파이어베이스가 대답하지 않아요 (' + m + ').', '인터넷 연결을 확인해 주세요. 계속되면 Realtime Database가 만들어져 있는지 확인해 주세요.'];
+  if (/network/.test(c)) return ['인터넷 연결이 불안정해요.', '와이파이/데이터를 확인하고 다시 연결을 눌러 주세요.'];
+  return ['연결하지 못했어요.', '아래 오류 글자를 선생님(Claude)에게 보내 주세요.'];
+}
+async function netInit(retry) {
+  if (NET.mode && !(retry && NET.mode === 'fail')) return NET.mode;
   if (FB_READY) {
     try {
       const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
-      await loadScript(V + 'firebase-app-compat.js'); await loadScript(V + 'firebase-auth-compat.js'); await loadScript(V + 'firebase-database-compat.js');
-      firebase.initializeApp(firebaseConfig);
-      const cred = await firebase.auth().signInAnonymously();
+      if (!window.firebase || !firebase.database) {
+        try { await loadScript(V + 'firebase-app-compat.js'); await loadScript(V + 'firebase-auth-compat.js'); await loadScript(V + 'firebase-database-compat.js'); }
+        catch (er) { throw { code: 'script', message: 'gstatic.com' }; }
+      }
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      const cred = await withTimeout(firebase.auth().signInAnonymously(), 12000, '로그인');
       NET.uid = cred.user.uid; NET.db = firebase.database();
+      await withTimeout(NET.db.ref('lobby').limitToFirst(1).once('value'), 12000, '데이터베이스');
       NET.db.ref('.info/serverTimeOffset').on('value', s => NET.off = s.val() || 0);
-      NET.mode = 'fb'; return NET.mode;
-    } catch (e) { console.warn('파이어베이스 연결 실패 → 시험 모드', e); NET.fbErr = String(e && e.message || e); }
+      NET.mode = 'fb'; NET.fbErr = null; return NET.mode;
+    } catch (e) {
+      console.warn('파이어베이스 연결 실패', e);
+      NET.fbErr = explainFb(e); NET.fbRaw = String((e && e.code ? e.code + ' · ' : '') + (e && e.message || e));
+      if (!PREVIEW) { NET.mode = 'fail'; return NET.mode; }
+    }
   }
   NET.uid = 'u' + Math.random().toString(36).slice(2, 10); NET.mode = 'local';
   try {
@@ -548,6 +571,7 @@ NET.offDisc = p => { if (NET.mode === 'fb') NET.db.ref(p).onDisconnect().cancel(
 
 /* ---------- 함께하기 화면 ---------- */
 function netNoteHtml() {
+  if (NET.mode === 'fail') return `<b style="color:var(--red)">⚠ 온라인 연결이 안 돼요 — ${NET.fbErr[0]}</b><br>${NET.fbErr[1]}<br><small>오류: ${esc(NET.fbRaw || '')}</small><br><button class="btn" id="netRetry" style="margin-top:8px">다시 연결</button>`;
   if (NET.mode === 'fb') return '✔ 온라인 연결됨. 친구들은 각자 폰·태블릿·PC에서 같은 주소로 들어와 방 코드를 입력하면 돼요.';
   return `<b>시험 모드</b> — ${FB_READY ? '이 화면에서는 파이어베이스에 연결할 수 없어서(Claude 미리보기 등)' : '아직 파이어베이스 설정이 없어서'}, <b>이 컴퓨터의 같은 브라우저 안 다른 창끼리만</b> 함께할 수 있어요. 이 화면을 새 창(새 탭)으로 하나 더 열어 방을 만들고 들어가 보세요.${NET.noBC ? ' (이 브라우저는 창끼리 연결을 지원하지 않아요)' : ''}`;
 }
@@ -557,6 +581,8 @@ async function renderMulti() {
   $('#netNote').textContent = '연결 확인 중…';
   await netInit();
   $('#netNote').innerHTML = netNoteHtml();
+  const rb = $('#netRetry'); if (rb) rb.onclick = async () => { $('#netNote').textContent = '다시 연결하는 중…'; await netInit(true); renderMulti(); };
+  if (NET.mode === 'fail') { $('#roomList').innerHTML = '<p class="note">온라인 연결이 되면 열린 방이 보여요.</p>'; return; }
   if (!LOBBYSUB) LOBBYSUB = NET.on('lobby', renderRoomList);
 }
 $('#mnm').addEventListener('input', e => { ST.name = e.target.value.trim(); store.set('name', ST.name); });
@@ -579,12 +605,13 @@ function myPlayer(team) { const m = MB[ST.on] && usable(MB[ST.on]) ? ST.on : 'po
 async function openRoom() {
   if (!ST.name) { alertMsg('먼저 위에 내 이름을 적어 주세요.'); $('#mnm').focus(); return; }
   await netInit();
+  if (NET.mode === 'fail') { $('#netNote').innerHTML = netNoteHtml(); return; }
   let code = '';
-  for (let i = 0; i < 12 && !code; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); if (!(await NET.get(roomPath(c) + '/meta'))) code = c; }
+  for (let i = 0; i < 12 && !code; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); let ex; try { ex = await withTimeout(NET.get(roomPath(c) + '/meta'), 10000, '방 코드 확인'); } catch (e) { const x = explainFb(e); alertMsg('방을 만들지 못했어요: ' + x[0] + ' ' + x[1].replace(/<[^>]+>/g, '')); return; } if (!ex) code = c; }
   if (!code) { alertMsg('방 코드를 만들지 못했어요. 다시 눌러 주세요.'); return; }
   const meta = { host: NET.uid, hostName: ST.name.slice(0, 8), createdAt: NET.now(), status: 'lobby', cfg: { ...ST.room }, seed: 1 + Math.floor(Math.random() * 99999),
     hanja: { name: ST.setName, text: ST.text, ptext: ST.ptext }, open: $('#openList').checked };
-  try { await NET.set(roomPath(code) + '/meta', meta); } catch (e) { alertMsg('방을 만들지 못했어요: ' + (e.message || e)); return; }
+  try { await withTimeout(NET.set(roomPath(code) + '/meta', meta), 10000, '방 만들기'); } catch (e) { const x = explainFb(e); alertMsg('방을 만들지 못했어요: ' + x[0] + ' ' + x[1].replace(/<[^>]+>/g, '')); return; }
   NET.onDisc(roomPath(code));
   await enterRoom(code, true);
 }
@@ -594,7 +621,8 @@ async function joinRoom(code) {
   if (!/^\d{4}$/.test(code)) { $('#joinMsg').textContent = '방 코드는 숫자 4자리예요.'; return; }
   if (needName('#joinMsg')) return;
   await netInit();
-  const meta = await NET.get(roomPath(code) + '/meta');
+  if (NET.mode === 'fail') { $('#joinMsg').textContent = '온라인 연결이 안 돼서 방을 찾을 수 없어요. 위쪽 안내를 봐 주세요.'; return; }
+  let meta; try { meta = await withTimeout(NET.get(roomPath(code) + '/meta'), 10000, '방 찾기'); } catch (e) { $('#joinMsg').textContent = '방을 찾다가 문제가 생겼어요: ' + explainFb(e)[0]; return; }
   if (!meta) { $('#joinMsg').textContent = '그런 방이 없어요. 코드를 다시 확인해 주세요.'; return; }
   if (meta.status !== 'lobby') { $('#joinMsg').textContent = '이미 출발한 방이에요. 끝나고 다시 들어와 주세요.'; return; }
   const ps = (await NET.get(roomPath(code) + '/players')) || {};
@@ -631,7 +659,7 @@ function renderRoom() {
   const m = R.meta || { cfg: ST.room, status: 'lobby' }, c = m.cfg, ps = Object.entries(R.players || {}).sort((a, b) => a[1].t - b[1].t), team = c.rule === 'team';
   $('#rCode').textContent = R.code;
   const hj = m.hanja ? parseHanja(m.hanja.text || '').list.length : 0;
-  $('#rInfo').innerHTML = `방장 <b>${esc(m.hostName || '')}</b> · ${esc(COURSES[c.course].name)} · ${c.dist}里(${DISTS[c.dist].km}km) · ${c.size}명${c.fill ? '(빈자리 AI)' : ''} · ${team ? '청홍 팀전' : '개인전'} · 加攻守 ${c.cd}초 · 몸싸움 ${c.bump ? '켬' : '끔'}<br>문제: ${esc(m.hanja ? m.hanja.name : '')} (${hj}자) · 친구에게 방 코드 <b class="hj" style="color:var(--red)">${R.code}</b>를 알려 주세요.`;
+  $('#rInfo').innerHTML = `방장 <b>${esc(m.hostName || '')}</b> · ${esc(COURSES[c.course].name)} · ${c.dist}里(${DISTS[c.dist].km}km) · ${c.size}명${c.fill ? '(빈자리 AI)' : ''} · ${team ? '청홍 팀전' : '개인전'} · 加攻守 ${c.cd}초 · 몸싸움 ${c.bump ? '켬' : '끔'}<br>${NET.mode === 'fb' ? '🟢 온라인 방' : '<b style="color:var(--red)">시험 모드 방 — 이 브라우저 안 다른 창에서만 들어올 수 있어요</b>'}<br>문제: ${esc(m.hanja ? m.hanja.name : '')} (${hj}자) · 친구에게 방 코드 <b class="hj" style="color:var(--red)">${R.code}</b>를 알려 주세요.`;
   $('#rPlayers').innerHTML = ps.map(([id, p]) => { const mm = MB[p.mount] || MB.pony;
     return `<div class="card${id === NET.uid ? ' sel' : ''}" style="cursor:default"><span class="ic">${mm.hj}</span><span class="nm">${esc(p.name)}${id === m.host ? ' <span class="tag">방장</span>' : ''}${id === NET.uid ? ' <span class="tag">나</span>' : ''}</span><span class="sk">${mm.name}${team ? ` · <b style="color:${TEAMC[p.team]}">${p.team === 'blue' ? '청팀' : '홍팀'}</b>` : ''}</span></div>`; }).join('') +
     (c.fill && ps.length < c.size ? `<div class="card" style="cursor:default;opacity:.6"><span class="ic">機</span><span class="nm">AI ${c.size - ps.length}명</span><span class="sk">출발하면 빈자리를 채워요</span></div>` : '');
