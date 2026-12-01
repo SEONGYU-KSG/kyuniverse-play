@@ -435,7 +435,8 @@ function applyContent() {
 function learnUI() {
   const c = curContent(), nh = parseHanja(c.text || '').list.length, np = parseProbs(c.ptext || '').list.length;
   const el = document.getElementById('todayLearn');
-  if (el) el.innerHTML = c.today ? `<b>오늘의 학습</b> · ${esc(c.name)} <span class="tag">한자 ${nh}</span><span class="tag">문제 ${np}</span>` : '오늘의 학습이 아직 정해지지 않아 기본 한자로 해요.';
+  if (el) el.innerHTML = (c.today ? `<b>오늘의 학습</b> · ${esc(c.name)} <span class="tag">한자 ${nh}</span><span class="tag">문제 ${np}</span>` : learnFetch.err ? '⚠ 뀨니버스에서 오늘의 학습을 받아 오지 못해 기본 한자로 해요.' : '오늘의 학습이 아직 정해지지 않아 기본 한자로 해요.') + ' <a href="#" id="learnRe" style="color:inherit">↻ 다시 받기</a>';
+  const re = document.getElementById('learnRe'); if (re) re.onclick = (e) => { e.preventDefault(); re.textContent = '받는 중…'; learnFetch(true); };
   const ln = document.getElementById('learnNow');
   if (ln) ln.innerHTML = (c.today ? `지금 놀이에 쓰이는 내용: <b>선생님이 고른 오늘의 학습</b> — ${esc(c.name)} (한자 ${nh}자 · 문제 ${np}개)` : '지금은 <b>이 기기의 기본 문제</b>로 하고 있어요. 선생님이 학습 관리 화면에서 오늘 학습을 고르면 모든 학생 화면에 저절로 바뀌어요.') +
     '<br>오늘의 학습은 <b>뀨니버스 → 훈장터 → 학습 내용 모아 보기 → 🎯 오늘의 학습</b>에서 정해요. 학습터·성어 배움터·수련터와 함께 바뀌어요.';
@@ -446,8 +447,8 @@ async function learnFetch(force) {
   try {
     const r = await fetch(KYU_URL + '?api=learn', { cache: 'no-store' }), o = await r.json();
     LEARN = o && (o.hanja || o.probs) ? { on: true, title: o.title || '오늘의 학습', text: o.hanja || '', ptext: o.probs || '', at: o.at || 0 } : { on: false };
-    store.set('learnCache', LEARN); applyContent();
-  } catch (e) { console.warn('오늘의 학습을 받지 못했어요 (최근에 받은 내용으로 해요)', e); }
+    learnFetch.err = false; store.set('learnCache', LEARN); applyContent();
+  } catch (e) { learnFetch.err = true; learnUI(); console.warn('오늘의 학습을 받지 못했어요 (최근에 받은 내용으로 해요)', e); }
 }
 function parseProbs(t) {
   const list = [], bad = [], LV = { '하': 0, '下': 0, '1': 0, '중': 1, '中': 1, '2': 1, '상': 2, '上': 2, '3': 2 };
