@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>교과 골든벨</title>
+<style>
+:root { --night: #1b1440; --paper: #fffaf0; --ink: #2a2116; --soft: #6b604f; --gold: #f2b928; --gold2: #c98a10; --red: #c0392b; --green: #2f8d5b; --line: #e4d6b0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; font-size: 17px; line-height: 1.55; color: var(--ink); min-height: 100vh;
+  background: radial-gradient(ellipse at 50% -10%, #5a3fa0, var(--night) 60%); background-attachment: fixed; }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: rgba(20,14,48,.92); color: #fff; border-bottom: 2px solid var(--gold); }
+header .lg { font-size: 26px; } header b { font-size: 18px; } header small { margin-left: auto; opacity: .8; font-size: 13px; text-align: right; }
+main { max-width: 760px; margin: 0 auto; padding: 14px 12px 60px; }
+.card { background: var(--paper); border: 2px solid #3a2c12; border-radius: 18px; padding: 16px; margin: 12px 0; box-shadow: 0 6px 0 rgba(0,0,0,.28); }
+h1, h2, h3 { margin: 0 0 8px; line-height: 1.3; }
+.muted { color: var(--soft); } .small { font-size: 14px; } .center { text-align: center; }
+.hero { text-align: center; color: #fff; padding: 16px 6px 4px; } .hero h1 { font-size: 30px; margin-top: 6px; } .hero p { margin: 4px 0; opacity: .9; }
+.bell { display: inline-block; font-size: 70px; filter: drop-shadow(0 0 18px rgba(242,185,40,.7)); transform-origin: 50% 10%; }
+.bell.ring { animation: ring 1.1s ease-in-out 2; } @keyframes ring { 0%,100% { transform: rotate(0); } 20% { transform: rotate(18deg); } 40% { transform: rotate(-16deg); } 60% { transform: rotate(10deg); } 80% { transform: rotate(-6deg); } }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 18px; border: 2px solid #3a2c12; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.btn.go { background: linear-gradient(#f7cf55, var(--gold)); } .btn.big { width: 100%; min-height: 58px; font-size: 20px; } .btn.ghost { background: transparent; box-shadow: none; color: #fff; border-color: rgba(255,255,255,.7); }
+.btn:disabled { opacity: .45; cursor: default; } .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+label.f { display: block; font-weight: 700; margin: 10px 0 4px; }
+input, select { font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); width: 100%; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.err { color: var(--red); font-weight: 700; min-height: 1.4em; margin-top: 6px; }
+.ladder { display: grid; gap: 8px; }
+.step { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border: 2px solid #3a2c12; border-radius: 16px; background: var(--paper); font: inherit; text-align: left; color: var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.25); width: 100%; }
+.step .no { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 18px; background: #efe6cf; border: 2px solid #c9b78a; }
+.step b { font-size: 19px; } .step small { display: block; color: var(--soft); }
+.step.now { background: linear-gradient(90deg, #fff4c8, #fffaf0); border-color: var(--gold2); cursor: pointer; } .step.now .no { background: var(--gold); border-color: var(--gold2); }
+.step.done .no { background: var(--green); color: #fff; border-color: #1d5a3e; } .step.lock { opacity: .55; }
+.tag { font-size: 14px; font-weight: 800; padding: 3px 10px; border-radius: 20px; white-space: nowrap; } .tag.ok { background: #dff3e6; color: #1d5a3e; } .tag.go { background: var(--gold); } .tag.lk { background: #eee; color: #777; }
+.bar { height: 12px; border-radius: 6px; background: #e8dcbc; overflow: hidden; border: 1px solid #cbb98a; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold2), var(--gold)); transition: width .4s; }
+.qhead { display: flex; justify-content: space-between; color: #fff; font-weight: 700; margin: 4px 2px 6px; }
+.qtype { display: inline-block; padding: 2px 10px; border-radius: 20px; background: #3b2d7a; color: #fff; font-size: 14px; font-weight: 700; }
+.qt { font-size: 21px; font-weight: 700; margin: 10px 0 14px; }
+.ops { display: grid; gap: 8px; } .ops.ox { grid-template-columns: 1fr 1fr; }
+.op { min-height: 56px; padding: 10px 14px; border: 2px solid #3a2c12; border-radius: 14px; background: #fff; font: inherit; font-size: 18px; text-align: left; cursor: pointer; color: var(--ink); }
+.ops.ox .op { text-align: center; font-size: 36px; min-height: 90px; }
+.op.ok { background: #dff3e6; border-color: var(--green); } .op.no { background: #fde3df; border-color: var(--red); } .op:disabled { cursor: default; }
+.fb { margin-top: 12px; padding: 12px; border-radius: 12px; } .fb.ok { background: #e6f6ea; border-left: 6px solid var(--green); } .fb.no { background: #fdecea; border-left: 6px solid var(--red); }
+.dots { display: flex; gap: 6px; justify-content: center; margin: 6px 0; } .dots i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.3); } .dots i.o { background: #5ed38b; } .dots i.x { background: #ff7a6b; } .dots i.n { background: var(--gold); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px); background: #2a2116; color: #fff; padding: 12px 18px; border-radius: 14px; transition: transform .3s; z-index: 50; max-width: 90vw; } .toast.show { transform: translateX(-50%) translateY(0); }
+.foot { text-align: center; color: rgba(255,255,255,.6); font-size: 13px; margin-top: 26px; } .foot button { background: none; border: 0; color: rgba(255,255,255,.65); text-decoration: underline; font: inherit; cursor: pointer; }
+.tbl { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14px; } th, td { border: 1px solid var(--line); padding: 5px 7px; text-align: center; } th { white-space: nowrap; background: #fbf1d6; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; } .tabs button { flex: 1 1 120px; min-height: 44px; border: 2px solid #3a2c12; border-radius: 12px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; } .tabs button.on { background: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .bell.ring { animation: none; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header><span class="lg">🔔</span><b>교과 골든벨</b><small id="hd"></small></header>
+<main id="app"></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* =====================================================================
+ *  교과 골든벨 (2026-12-14) — 과목 순서대로, 과목마다 OX 2 · 객관식 2 · 주관식 2 를 맞혀 통과
+ *  · 문제는 같은 폴더의 bank.txt (문제 은행) → 다시 도전하면 새로 뽑아요
+ *  · 기록은 인성교육 체험터 앱스 스크립트에 '과목 통과'마다 한 줄씩 (깃허브 주소에서만)
+ * ===================================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbygOolBXSDzbxjsKHok6tXaT9G5IwPH5PCRoJ0Cz8R3HEiYNstNtnvMJlB0AxefMa4Ppg/exec';
+const API = /github\.io$/.test(location.hostname) ? API_URL : '';
+const ADMIN_H = '56d642452e358405f475c4b88e427aed04145624753e7007301527a40070ab9b';
+const BANK_FALLBACK = "# 교과 골든벨 문제 은행 (2026-12-14 · 샘플)\n# 한 줄에 한 문제:  과목 | 유형 | 문제 | 보기 | 정답 | 해설\n#  · 유형: OX / 객관식 / 주관식\n#  · 보기: 객관식만 '/'로 나눠 적기 (OX·주관식은 비워 두기)\n#  · 정답: OX는 O 또는 X, 객관식은 번호, 주관식은 답(여러 답을 인정하면 '/'로 나누기)\n#  · 과목마다 OX·객관식·주관식이 많을수록 다시 도전할 때 새 문제가 나와요(한 번에 2개씩 뽑음)\n# 아래 줄은 과목 순서와 통과 기준이에요.\n#순서 고교학점제, 국어, 영어, 수학, 사회, 역사, 과학, 기술가정, 음악, 한문\n#통과 6\n\n고교학점제 | OX | 고교학점제에서는 학생이 진로와 적성에 따라 과목을 골라 이수한다. |  | O | 학생이 스스로 과목을 선택해 배우는 제도예요.\n고교학점제 | OX | 고교학점제에서 고등학교 졸업에 필요한 학점은 100학점이다. |  | X | 3년 동안 192학점을 이수해야 해요.\n고교학점제 | 객관식 | 고교학점제에서 고등학교 3년 동안 이수해야 하는 졸업 기준 학점은? | 174학점 / 192학점 / 204학점 / 216학점 | 2 | 졸업 기준은 192학점이에요.\n고교학점제 | 객관식 | 고교학점제가 고등학교 1학년부터 전면 시행된 해는? | 2023년 / 2024년 / 2025년 / 2026년 | 3 | 2025학년도 고1부터 전면 시행되었어요.\n고교학점제 | 주관식 | 과목을 이수하려면 출석과 함께 학업성취율이 몇 % 이상이어야 할까요? (숫자만) |  | 40 / 40% | 학업성취율 40% 이상이어야 이수로 인정돼요.\n고교학점제 | 주관식 | 고교학점제에서 1학점은 50분 수업 몇 회를 기준으로 할까요? (숫자만) |  | 16 / 16회 | 1학점은 50분 수업 16회예요.\n국어 | OX | '해돋이'의 표준 발음은 [해도지]이다. |  | O | 구개음화 때문에 [해도지]로 소리 나요.\n국어 | OX | '나는 밥을 먹었다.'에서 주어는 '밥을'이다. |  | X | 주어는 '나는'이에요.\n국어 | 객관식 | 높임 표현이 바르게 쓰인 문장은? | 할머니께서 진지를 잡수신다. / 선생님이 밥을 먹는다. / 아버지께서 집에 있다. / 할아버지가 말했다. | 1 | 높임의 주체에 '께서', '잡수시다'를 바르게 썼어요.\n국어 | 객관식 | 'A는 B이다'처럼 빗대어 표현하는 비유법은? | 직유법 / 은유법 / 의인법 / 과장법 | 2 | '~같이, ~처럼' 없이 빗대는 것이 은유법이에요.\n국어 | 주관식 | 소리는 같지만 뜻이 다른 낱말을 무엇이라고 할까요? |  | 동음이의어 | 예) 눈(신체) - 눈(날씨)\n국어 | 주관식 | 시에서 여러 행이 모여 이룬 덩어리를 무엇이라고 할까요? |  | 연 | 행이 모여 연을 이뤄요.\n영어 | OX | 'apple'의 복수형은 'apples'이다. |  | O | 대부분의 명사는 끝에 -s를 붙여요.\n영어 | OX | 'I am go to school.'은 바른 문장이다. |  | X | 'I go to school.'이 바른 문장이에요.\n영어 | 객관식 | 'happy'와 뜻이 반대인 낱말은? | sad / glad / funny / kind | 1 | happy(행복한) ↔ sad(슬픈)\n영어 | 객관식 | 빈칸에 알맞은 말은? She ___ a student. | am / is / are / be | 2 | 주어가 She일 때는 is를 써요.\n영어 | 주관식 | '도서관'을 영어로 쓰면? |  | library | library(도서관)\n영어 | 주관식 | 'go'의 과거형은? |  | went | go - went - gone\n수학 | OX | 모든 정사각형은 직사각형이다. |  | O | 정사각형은 네 각이 모두 직각이므로 직사각형이에요.\n수학 | OX | 0은 자연수이다. |  | X | 자연수는 1, 2, 3, …이에요.\n수학 | 객관식 | 삼각형의 세 내각의 크기의 합은? | 90° / 180° / 270° / 360° | 2 | 삼각형의 내각의 합은 180°예요.\n수학 | 객관식 | 2³의 값은? | 6 / 8 / 9 / 16 | 2 | 2×2×2 = 8\n수학 | 주관식 | 일차방정식 2x + 3 = 11의 해는? (숫자만) |  | 4 / x=4 | 2x = 8 이므로 x = 4\n수학 | 주관식 | 원의 둘레를 지름으로 나눈 값을 무엇이라고 할까요? |  | 원주율 / 파이 / π | 원주율은 약 3.14예요.\n사회 | OX | 우리나라의 수도는 서울이다. |  | O | 대한민국의 수도는 서울이에요.\n사회 | OX | 우리나라 국회의원의 임기는 6년이다. |  | X | 국회의원의 임기는 4년이에요.\n사회 | 객관식 | 헌법에 나오는 국민의 4대 의무가 아닌 것은? | 국방의 의무 / 납세의 의무 / 교육의 의무 / 투표의 의무 | 4 | 4대 의무는 국방·납세·교육·근로의 의무예요.\n사회 | 객관식 | 공급은 그대로인데 수요가 늘어나면 가격은 대체로 어떻게 될까요? | 오른다 / 내린다 / 변하지 않는다 / 없어진다 | 1 | 사려는 사람이 많아지면 가격이 올라요.\n사회 | 주관식 | 국가 권력을 입법·행정·사법으로 나누는 원리는? |  | 권력 분립 / 삼권 분립 | 권력을 나눠 서로 견제하게 해요.\n사회 | 주관식 | 우리나라 대통령의 임기는 몇 년일까요? (숫자만) |  | 5 / 5년 | 대통령의 임기는 5년 단임이에요.\n역사 | OX | 훈민정음은 세종 때 반포되었다. |  | O | 1446년 세종 때 반포되었어요.\n역사 | OX | 고려를 세운 사람은 이성계이다. |  | X | 고려를 세운 사람은 왕건이에요.\n역사 | 객관식 | 거북선을 이용해 왜군을 물리친 장군은? | 강감찬 / 을지문덕 / 이순신 / 김유신 | 3 | 임진왜란 때 이순신 장군이에요.\n역사 | 객관식 | 우리 역사에서 처음 세워진 나라는? | 고조선 / 고구려 / 신라 / 백제 | 1 | 단군왕검이 세운 고조선이에요.\n역사 | 주관식 | 1919년 3월 1일에 일어난 독립운동은? |  | 3·1 운동 / 3.1 운동 / 삼일 운동 / 31운동 | 3·1 운동은 대한민국 임시 정부 수립으로 이어졌어요.\n역사 | 주관식 | 조선을 세운 사람은? |  | 이성계 / 태조 / 태조 이성계 | 1392년 이성계가 조선을 세웠어요.\n과학 | OX | 1기압에서 물은 100℃에서 끓는다. |  | O | 물의 끓는점은 1기압에서 100℃예요.\n과학 | OX | 식물은 광합성을 하면서 이산화 탄소를 내보낸다. |  | X | 광합성을 하면 산소를 내보내요.\n과학 | 객관식 | 태양계에서 태양과 가장 가까운 행성은? | 금성 / 수성 / 지구 / 화성 | 2 | 수성 - 금성 - 지구 - 화성 순서예요.\n과학 | 객관식 | 물의 화학식은? | CO₂ / H₂O / O₂ / NaCl | 2 | 수소 2개와 산소 1개 → H₂O\n과학 | 주관식 | 물체를 지구 중심 쪽으로 끌어당기는 힘은? |  | 중력 | 그래서 물건이 아래로 떨어져요.\n과학 | 주관식 | 혈액을 온몸으로 보내는 우리 몸의 기관은? |  | 심장 | 심장이 펌프처럼 혈액을 보내요.\n기술가정 | OX | 5대 영양소는 탄수화물, 단백질, 지방, 무기질, 비타민이다. |  | O | 물을 더해 6대 영양소라고도 해요.\n기술가정 | OX | 콘센트 하나에 여러 전열 기구를 한꺼번에 꽂아 쓰는 것은 안전하다. |  | X | 문어발식 사용은 불이 날 수 있어 위험해요.\n기술가정 | 객관식 | 주로 우리 몸의 에너지원이 되는 영양소는? | 탄수화물 / 무기질 / 비타민 / 물 | 1 | 밥·빵 등의 탄수화물이 주된 에너지원이에요.\n기술가정 | 객관식 | 식품을 살 때 꼭 확인해야 할 것으로 가장 알맞은 것은? | 유통 기한 / 포장 색깔 / 광고 모델 / 가게 이름 | 1 | 유통 기한과 원산지, 영양 표시를 확인해요.\n기술가정 | 주관식 | 만들 물건의 모양과 크기를 정해진 약속에 따라 그린 그림은? |  | 도면 / 설계도 | 도면을 보고 물건을 만들어요.\n기술가정 | 주관식 | 쓰고 난 물건을 다시 자원으로 쓰는 것을 무엇이라고 할까요? |  | 재활용 / 리사이클링 | 분리배출이 재활용의 시작이에요.\n음악 | OX | 4분음표는 2분음표보다 길다. |  | X | 2분음표가 4분음표보다 2배 길어요.\n음악 | OX | 우리나라 전통 음악을 국악이라고 한다. |  | O | 판소리, 민요, 산조 등이 국악이에요.\n음악 | 객관식 | 셈여림표 중 '매우 세게'를 뜻하는 것은? | p / mp / f / ff | 4 | ff(포르티시모) = 매우 세게\n음악 | 객관식 | 다음 중 현악기는? | 플루트 / 바이올린 / 트럼펫 / 큰북 | 2 | 줄을 켜거나 뜯어 소리 내는 악기가 현악기예요.\n음악 | 주관식 | 오선 맨 앞에 그려 음의 자리를 정해 주는 기호(높은음자리표 등)를 무엇이라고 할까요? |  | 음자리표 | 높은음자리표, 낮은음자리표 등이 있어요.\n음악 | 주관식 | 열두 줄로 된 우리나라 전통 현악기는? |  | 가야금 | 가야의 우륵이 널리 알렸다고 해요.\n한문 | OX | 한자의 3요소는 모양(形)·소리(音)·뜻(義)이다. |  | O | 형·음·의를 한자의 3요소라고 해요.\n한문 | OX | '學'의 음은 '교'이다. |  | X | 배울 학(學)이에요.\n한문 | 객관식 | '日'의 뜻으로 알맞은 것은? | 달 / 날·해 / 물 / 불 | 2 | 날 일(日)\n한문 | 객관식 | '一石二鳥'의 뜻으로 알맞은 것은? | 한 가지 일로 두 가지 이익을 얻음 / 돌을 두 번 던짐 / 새를 아끼는 마음 / 작은 일에 크게 놀람 | 1 | 돌 하나로 새 두 마리를 잡는다는 뜻이에요.\n한문 | 주관식 | '山'의 음은? |  | 산 | 메 산(山)\n한문 | 주관식 | '父母'를 한글로 읽으면? |  | 부모 | 아비 부(父), 어미 모(母)\n";
+const PER = {OX: 2, 객관식: 2, 주관식: 2};
+
+const $ = (id) => document.getElementById(id), app = $('app');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let toastT; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+const LS = {get(k, d) { try { const v = localStorage.getItem('gb:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('gb:' + k, JSON.stringify(v)); } catch (e) {} }};
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = (s) => String(s || '').toLowerCase().replace(/[\s·.,'"’‘“”()\-_~!?%°]/g, '');
+
+/* ---------- 문제 은행 읽기 ---------- */
+let BANK = {order: [], pass: 6, q: {}};
+function parseBank(text) {
+  const b = {order: [], pass: 6, q: {}};
+  text.split(/\r?\n/).forEach(line => { const t = line.trim(); if (!t) return;
+    if (t.startsWith('#순서')) { b.order = t.slice(3).split(/[,，]/).map(x => x.trim()).filter(Boolean); return; }
+    if (t.startsWith('#통과')) { b.pass = Math.max(1, Math.min(6, parseInt(t.slice(3)) || 6)); return; }
+    if (t.startsWith('#')) return;
+    const p = t.split('|').map(x => x.trim()); if (p.length < 5) return;
+    const [sub, ty0, q, opt, ans, exp] = p, ty = /^ox$/i.test(ty0) ? 'OX' : /객관/.test(ty0) ? '객관식' : /주관|단답|서술/.test(ty0) ? '주관식' : '';
+    if (!sub || !ty || !q || !ans) return;
+    const item = {sub, t: ty, q, a: ans, e: exp || ''};
+    if (ty === '객관식') { item.o = opt.split('/').map(x => x.trim()).filter(Boolean); if (!(+ans >= 1 && +ans <= item.o.length)) return; }
+    if (ty === 'OX') item.a = ans.toUpperCase().startsWith('O') ? 'O' : 'X';
+    if (ty === '주관식') item.ok = ans.split('/').map(norm).filter(Boolean);
+    (b.q[sub] = b.q[sub] || []).push(item);
+    if (!b.order.includes(sub) && !text.includes('#순서')) b.order.push(sub); });
+  b.order = b.order.filter(s => (b.q[s] || []).length); return b;
+}
+async function loadBank() {
+  let text = '';
+  try { const r = await fetch('bank.txt?v=' + Math.floor(Date.now() / 600000), {cache: 'no-cache'}); if (r.ok) text = await r.text(); } catch (e) {}
+  BANK = parseBank(text && text.includes('|') ? text : BANK_FALLBACK);
+}
+
+/* ---------- 서버 (인성교육 체험터 기록 서버를 함께 씀) ---------- */
+async function api(body, tries = 4) {
+  if (!API) return localApi(body);
+  let last; for (let i = 0; i < tries; i++) {
+    try { const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(body)}); const j = await r.json(); if (j && j.error) throw new Error(j.error); return j; }
+    catch (e) { last = e; if (/비밀번호/.test(e.message || '')) throw e; await sleep(1200 * (i + 1) + Math.random() * 2500); } }
+  throw last || new Error('연결이 잠깐 끊겼어요.');
+}
+async function localApi(b) {
+  const db = LS.get('localdb', {recs: []});
+  if (b.a === 'done') { db.recs.push(Object.assign({}, b.r, {at: Date.now()})); LS.set('localdb', db); return {ok: 1}; }
+  if ((await sha('insung|' + (b.pw || ''))) !== ADMIN_H) throw new Error('관리자 비밀번호가 아니에요.');
+  if (b.a === 'adm') return {recs: db.recs, roster: []};
+  throw new Error('잘못된 요청');
+}
+const pend = () => LS.get('pending', []);
+async function flush() { const p = pend(); if (!p.length) return 0; let n = 0; const left = []; for (const r of p) { try { await api({a: 'done', r}, 2); n++; } catch (e) { left.push(r); } } LS.set('pending', left); return n; }
+async function record(r) { try { await api({a: 'done', r}, 5); return true; } catch (e) { const p = pend(); p.push(r); LS.set('pending', p.slice(-30)); return false; } }
+
+/* ---------- 학생 ---------- */
+let ME = LS.get('me', null) || (() => { try { return JSON.parse(localStorage.getItem('insung:me') || 'null'); } catch (e) { return null; } })();
+const meKey = () => ME ? `${ME.g}-${ME.c}-${ME.n}-${ME.name}` : '';
+const prog = () => (LS.get('prog', {})[meKey()] || {passed: {}});
+function setProg(p) { const all = LS.get('prog', {}); all[meKey()] = p; LS.set('prog', all); }
+function hd() { $('hd').innerHTML = ME ? `${ME.g}학년 ${ME.c}반 ${ME.n}번<br>${esc(ME.name)}` : ''; }
+function home() { hd(); window.scrollTo(0, 0); const m = ME || {};
+  const opt = (n, v) => Array.from({length: n}, (_, i) => `<option ${+v === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('');
+  app.innerHTML = `<div class="hero"><div class="bell">🔔</div><h1>교과 골든벨</h1><p>${BANK.order.length}개 과목을 차례로 통과하고 골든벨을 울려라!</p></div>
+    <section class="card"><h2>🙋 나는 누구인가요?</h2>
+      <div class="g3"><label>학년<select id="g">${opt(3, m.g)}</select></label><label>반<select id="c">${opt(12, m.c)}</select></label><label>번호<select id="n">${opt(40, m.n)}</select></label></div>
+      <label class="f" for="nm">이름</label><input id="nm" maxlength="10" value="${esc(m.name || '')}" placeholder="이름을 적어요" autocomplete="off">
+      <div class="err" id="er"></div><button class="btn go big" id="go" type="button">🔔 도전하기</button></section>
+    <div class="foot"><button id="adm" type="button">선생님</button></div>`;
+  $('go').onclick = () => { const name = $('nm').value.trim().replace(/\s+/g, ''); if (!/^[가-힣a-zA-Z]{2,10}$/.test(name)) { $('er').textContent = '이름을 바르게 적어 주세요.'; return; }
+    ME = {g: +$('g').value, c: +$('c').value, n: +$('n').value, name}; LS.set('me', ME); flush(); ladder(); };
+  $('adm').onclick = adminLogin;
+}
+function ladder(rang) { hd(); window.scrollTo(0, 0); const P = prog(), O = BANK.order, done = O.filter(s => P.passed[s]).length, cur = O.findIndex(s => !P.passed[s]);
+  app.innerHTML = `<div class="hero"><div class="bell ${rang ? 'ring' : ''}">🔔</div><h1>${done === O.length ? '🎉 골든벨을 울렸어요!' : `${done} / ${O.length} 과목 통과`}</h1>
+      <p>${done === O.length ? `${esc(ME.name)} 학생, 모든 과목을 통과했어요!` : `과목마다 OX 2 · 객관식 2 · 주관식 2 문제 중 <b>${BANK.pass}개 이상</b> 맞히면 통과! 위에서부터 차례로 도전해요.`}</p></div>
+    <div class="bar" style="margin:6px 0 12px"><i style="width:${O.length ? done / O.length * 100 : 0}%"></i></div>
+    <div class="ladder">${O.map((s, i) => { const st = P.passed[s] ? 'done' : i === cur ? 'now' : 'lock';
+      return `<button class="step ${st}" data-s="${i}" type="button" ${st === 'now' ? '' : 'disabled'}><span class="no">${P.passed[s] ? '✔' : i + 1}</span><span><b>${esc(s)}</b><small>${P.passed[s] ? `통과 · ${P.passed[s].score}/${P.passed[s].qn}` : st === 'now' ? `${(P.tries && P.tries[s]) ? `${P.tries[s]}번 도전했어요` : '첫 도전'} → 눌러서 시작` : '앞 과목을 통과하면 열려요'}</small></span>
+        <span class="tag ${st === 'done' ? 'ok' : st === 'now' ? 'go' : 'lk'}">${st === 'done' ? '통과' : st === 'now' ? '도전!' : '🔒'}</span></button>`; }).join('')}</div>
+    ${pend().length ? `<section class="card small">⚠ 아직 선생님께 못 보낸 기록이 ${pend().length}개 있어요. <button class="btn" id="rs" type="button">다시 보내기</button></section>` : ''}
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="out" type="button">↩ 다른 사람으로 들어가기</button></div>`;
+  app.querySelectorAll('.step.now').forEach(b => b.onclick = () => quiz(O[+b.dataset.s]));
+  $('out').onclick = () => { ME = null; LS.set('me', null); home(); };
+  const rs = $('rs'); if (rs) rs.onclick = async () => { rs.disabled = true; const n = await flush(); toast(n ? '✅ 보냈어요!' : '아직 연결이 안 돼요.'); ladder(); };
+}
+function draw(sub) { const all = BANK.q[sub] || [], out = [];
+  ['OX', '객관식', '주관식'].forEach(t => out.push(...shuffle(all.filter(q => q.t === t)).slice(0, PER[t]))); return out; }
+let Q = null;
+function quiz(sub) { Q = {sub, list: draw(sub), i: 0, ok: [], t0: Date.now()}; const P = prog(); P.tries = P.tries || {}; P.tries[sub] = (P.tries[sub] || 0) + 1; setProg(P); ask(); }
+function ask() { window.scrollTo(0, 0); const it = Q.list[Q.i], n = Q.list.length, pass = Math.min(BANK.pass, n);
+  app.innerHTML = `<div class="qhead"><span>🔔 ${esc(Q.sub)}</span><span>${Q.i + 1} / ${n}</span></div>
+    <div class="dots">${Q.list.map((_, k) => `<i class="${k < Q.ok.length ? (Q.ok[k] ? 'o' : 'x') : k === Q.i ? 'n' : ''}"></i>`).join('')}</div>
+    <section class="card"><span class="qtype">${it.t}</span><div class="qt">${esc(it.q)}</div>
+    ${it.t === 'OX' ? `<div class="ops ox"><button class="op" data-v="O" type="button">⭕</button><button class="op" data-v="X" type="button">❌</button></div>`
+      : it.t === '객관식' ? `<div class="ops">${it.o.map((o, k) => `<button class="op" data-v="${k + 1}" type="button">${k + 1}. ${esc(o)}</button>`).join('')}</div>`
+      : `<input id="sa" autocomplete="off" placeholder="답을 적어요" maxlength="40"><div class="row"><button class="btn go big" id="sok" type="button">확인</button></div>`}
+    <div id="fb"></div></section>
+    <p class="center" style="color:#fff">통과하려면 ${n}문제 중 <b>${pass}개</b> 이상 맞혀요 · 지금 ${Q.ok.filter(Boolean).length}개 맞힘</p>`;
+  const judge = (ok, shown) => { Q.ok.push(ok); const left = n - Q.ok.length, got = Q.ok.filter(Boolean).length, fail = got + left < pass;
+    $('fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><b>${ok ? '⭕ 정답!' : `❌ 아쉬워요. 정답: ${esc(shown)}`}</b>${it.e ? '<br>' + esc(it.e) : ''}</div>
+      <div class="row"><button class="btn go big" id="nx" type="button">${fail ? '결과 보기' : left ? '다음 문제 ▶' : '결과 보기'}</button></div>`;
+    $('nx').onclick = () => (fail || !left) ? result() : (Q.i++, ask()); $('nx').focus(); };
+  if (it.t === '주관식') { const go = () => { const v = norm($('sa').value); if (!v) return; $('sa').disabled = true; $('sok').disabled = true; judge(it.ok.includes(v), it.a.split('/')[0].trim()); };
+    $('sok').onclick = go; $('sa').onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('sa').focus(); }
+  else app.querySelectorAll('.op').forEach(b => b.onclick = () => { const ok = String(b.dataset.v) === String(it.a);
+    app.querySelectorAll('.op').forEach(x => { x.disabled = true; if (String(x.dataset.v) === String(it.a)) x.classList.add('ok'); }); if (!ok) b.classList.add('no');
+    judge(ok, it.t === 'OX' ? it.a : `${it.a}. ${it.o[it.a - 1]}`); });
+}
+async function result() { window.scrollTo(0, 0); const n = Q.list.length, got = Q.ok.filter(Boolean).length, pass = Math.min(BANK.pass, n), ok = got >= pass;
+  if (ok) { const P = prog(); P.passed[Q.sub] = {score: got, qn: n, at: Date.now()}; setProg(P);
+    const idx = BANK.order.indexOf(Q.sub) + 1, all = BANK.order.every(s => P.passed[s]);
+    record({edu: 'gb', g: ME.g, c: ME.c, n: ME.n, name: ME.name, score: idx, qn: BANK.order.length, watch: 100, pledge: `${Q.sub} 통과 (${got}/${n}, ${(P.tries || {})[Q.sub] || 1}번째 도전)`, dev: ''});
+    if (all) record({edu: 'gb-all', g: ME.g, c: ME.c, n: ME.n, name: ME.name, score: BANK.order.length, qn: BANK.order.length, watch: 100, pledge: '골든벨 완주', dev: ''});
+    if (all) return ladder(true); }
+  app.innerHTML = `<div class="hero"><div class="bell ${ok ? 'ring' : ''}">${ok ? '🔔' : '🔕'}</div><h1>${ok ? `${esc(Q.sub)} 통과!` : '아쉽게 탈락!'}</h1><p>${n}문제 중 <b>${got}개</b> 맞혔어요${ok ? '' : ` (통과 기준 ${pass}개)`}.</p></div>
+    <section class="card center">${ok ? '다음 과목이 열렸어요. 계속 도전해요!' : '괜찮아요! 다시 도전하면 <b>새 문제</b>가 나와요.'}
+      <div class="row" style="justify-content:center">${ok ? '<button class="btn go big" id="nx" type="button">🔔 다음 과목으로</button>' : '<button class="btn go big" id="re" type="button">🔁 다시 도전</button>'}</div>
+      <div class="row" style="justify-content:center"><button class="btn" id="ld" type="button">📋 과목 목록</button></div></section>`;
+  const nx = $('nx'); if (nx) nx.onclick = () => { const c = BANK.order.find(s => !prog().passed[s]); c ? quiz(c) : ladder(true); };
+  const re = $('re'); if (re) re.onclick = () => quiz(Q.sub);
+  $('ld').onclick = () => ladder();
+}
+
+/* ---------- 선생님 ---------- */
+let PW = '', ADM = null;
+function adminLogin() { window.scrollTo(0, 0);
+  app.innerHTML = `<section class="card"><h2>🏛 선생님 화면</h2><label class="f" for="pw">관리자 비밀번호</label><input id="pw" type="password" autocomplete="off"><div class="err" id="er"></div>
+    <div class="row"><button class="btn go" id="ok" type="button">들어가기</button><button class="btn" id="bk" type="button">돌아가기</button></div></section>`;
+  $('bk').onclick = () => ME ? ladder() : home();
+  const ok = async () => { PW = $('pw').value; $('er').textContent = '확인하는 중…'; try { ADM = await api({a: 'adm', pw: PW}, 2); admin(); } catch (e) { $('er').textContent = e.message || '들어갈 수 없어요.'; } };
+  $('ok').onclick = ok; $('pw').onkeydown = (e) => { if (e.key === 'Enter') ok(); }; $('pw').focus();
+}
+function admin(tab = 'stu', g = 'all', c = 'all') { window.scrollTo(0, 0);
+  const R = (ADM.recs || []).filter(r => r.edu === 'gb' || r.edu === 'gb-all'), by = {}, O = BANK.order;
+  R.forEach(r => { const k = `${r.g}-${r.c}-${r.n}`, o = by[k] = by[k] || {g: r.g, c: r.c, n: r.n, name: r.name, best: 0, last: 0, all: 0};
+    if (r.edu === 'gb') { if (r.score > o.best) { o.best = r.score; o.last = r.at; } } else if (!o.all || r.at < o.all) o.all = r.at; o.name = r.name; });
+  let L = Object.values(by).filter(o => (g === 'all' || +o.g === +g) && (c === 'all' || +o.c === +c));
+  const gs = [...new Set(R.map(r => +r.g))].sort(), cs = [...new Set(R.map(r => +r.c))].sort((a, b) => a - b), T = (t) => t ? new Date(t).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
+  const fin = Object.values(by).filter(o => o.all).sort((a, b) => a.all - b.all);
+  app.innerHTML = `<section class="card"><div class="row" style="margin:0;justify-content:space-between"><h2 style="margin:0">🏛 골든벨 현황</h2><span><button class="btn" id="rf" type="button">🔄</button> <button class="btn" id="out" type="button">나가기</button></span></div>
+      <div class="tabs" style="margin-top:10px"><button class="${tab === 'stu' ? 'on' : ''}" data-t="stu" type="button">📊 학생별 진행</button><button class="${tab === 'fin' ? 'on' : ''}" data-t="fin" type="button">🏆 완주 순위 (${fin.length})</button><button class="${tab === 'bank' ? 'on' : ''}" data-t="bank" type="button">📚 문제 은행</button></div></section>
+    <section class="card">${tab === 'fin' ? `<div class="tbl"><table><thead><tr><th>순위</th><th>학년</th><th>반</th><th>번호</th><th>이름</th><th>완주 시각</th></tr></thead><tbody>${fin.map((o, i) => `<tr><td>${i + 1}</td><td>${o.g}</td><td>${o.c}</td><td>${o.n}</td><td>${esc(o.name)}</td><td>${T(o.all)}</td></tr>`).join('') || '<tr><td colspan="6">아직 완주한 학생이 없어요.</td></tr>'}</tbody></table></div>`
+      : tab === 'bank' ? `<p>과목 순서: <b>${O.map(esc).join(' → ')}</b> · 통과 기준 ${BANK.pass}/6</p><div class="tbl"><table><thead><tr><th>과목</th><th>OX</th><th>객관식</th><th>주관식</th></tr></thead><tbody>${O.map(s => { const q = BANK.q[s] || [], k = (t) => q.filter(x => x.t === t).length;
+          return `<tr><td>${esc(s)}</td><td>${k('OX')}</td><td>${k('객관식')}</td><td>${k('주관식')}</td></tr>`; }).join('')}</tbody></table></div><p class="small muted">문제는 bank.txt 파일에서 바꿔요. 유형마다 2개보다 많으면 다시 도전할 때 새 문제가 나와요.</p>`
+      : `<div class="row" style="margin:0 0 8px"><select id="fg"><option value="all">전체 학년</option>${gs.map(x => `<option value="${x}" ${+g === x ? 'selected' : ''}>${x}학년</option>`).join('')}</select><select id="fc"><option value="all">전체 반</option>${cs.map(x => `<option value="${x}" ${+c === x ? 'selected' : ''}>${x}반</option>`).join('')}</select></div>
+        <div class="tbl"><table><thead><tr><th>학년</th><th>반</th><th>번호</th><th>이름</th><th>통과한 과목</th><th>마지막 통과</th><th>완주</th></tr></thead><tbody>${L.sort((a, b) => a.g - b.g || a.c - b.c || a.n - b.n).map(o => `<tr><td>${o.g}</td><td>${o.c}</td><td>${o.n}</td><td>${esc(o.name)}</td><td>${o.best} / ${O.length}${o.best ? ` (${esc(O[o.best - 1] || '')}까지)` : ''}</td><td>${T(o.last)}</td><td>${o.all ? '🔔' : ''}</td></tr>`).join('') || '<tr><td colspan="7">아직 기록이 없어요.</td></tr>'}</tbody></table></div>`}</section>`;
+  app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => admin(b.dataset.t));
+  ['fg', 'fc'].forEach(i => { const e = $(i); if (e) e.onchange = () => admin('stu', $('fg').value, $('fc').value); });
+  $('out').onclick = () => { PW = ''; ADM = null; ME ? ladder() : home(); };
+  $('rf').onclick = async () => { try { ADM = await api({a: 'adm', pw: PW}, 2); toast('새로 불러왔어요.'); admin(tab, g, c); } catch (e) { toast(e.message); } };
+}
+
+(async () => { app.innerHTML = '<div class="hero"><div class="bell">🔔</div><p>문제를 불러오는 중…</p></div>'; await loadBank();
+  if (location.hash === '#admin') return adminLogin(); if (ME) { flush(); return ladder(); } home(); })();
+</script>
+</body>
+</html>
