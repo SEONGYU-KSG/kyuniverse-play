@@ -139,8 +139,10 @@ let ME = LS.get('me', null) || (() => { try { return JSON.parse(localStorage.get
 const meKey = () => ME ? `${ME.g}-${ME.c}-${ME.n}-${ME.name}` : '';
 const prog = () => (LS.get('prog', {})[meKey()] || {passed: {}});
 function setProg(p) { const all = LS.get('prog', {}); all[meKey()] = p; LS.set('prog', all); }
+// 뀨니버스 안에서 열렸을 때: 지금 하는 일을 뀨니버스에 알려 선생님 훈장터에 보이게 함
+function tell(a) { try { if (window.parent !== window) window.parent.postMessage({kyu: 'act', app: 'gb', a: String(a).slice(0, 30)}, '*'); } catch (e) {} }
 function hd() { $('hd').innerHTML = ME ? `${ME.g}학년 ${ME.c}반 ${ME.n}번<br>${esc(ME.name)}` : ''; }
-function home() { hd(); window.scrollTo(0, 0); const m = ME || {};
+function home() { tell('이름 적는 중'); hd(); window.scrollTo(0, 0); const m = ME || {};
   const opt = (n, v) => Array.from({length: n}, (_, i) => `<option ${+v === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('');
   const gopt = WHO.grades.map(x => `<option value="${x}" ${+m.g === x ? 'selected' : ''}>${x}</option>`).join('');
   app.innerHTML = `<div class="hero"><div class="bell">🔔</div><h1>교과 골든벨</h1><p>${BANK.order.length}개 과목을 차례로 통과하고 골든벨을 울려라!</p></div>
@@ -155,6 +157,7 @@ function home() { hd(); window.scrollTo(0, 0); const m = ME || {};
 }
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초`; };
 function ladder(rang) { hd(); window.scrollTo(0, 0); const P = prog(), O = BANK.order, done = O.filter(s => P.passed[s]).length, cur = O.findIndex(s => !P.passed[s]);
+  tell(done === O.length ? '🎉 완주! 골든벨 울림' : `과목 고르는 중 (${done}/${O.length} 통과)`);
   const took = P.start ? mmss((P.end || Date.now()) - P.start) : '';
   app.innerHTML = `<div class="hero"><div class="bell ${rang ? 'ring' : ''}">🔔</div><h1>${done === O.length ? '🎉 골든벨을 울렸어요!' : `${done} / ${O.length} 과목 통과`}</h1>
       <p>${done === O.length ? `${esc(ME.name)} 학생, 모든 과목을 통과했어요! ⏱ 걸린 시간 <b>${took}</b>` : took ? `⏱ 지금까지 ${took} · 목표 20분! ` + `과목마다 6문제 중 <b>${BANK.pass}개 이상</b> 맞히면 통과!` : `과목마다 OX 2 · 객관식 2 · 주관식 2 문제 중 <b>${BANK.pass}개 이상</b> 맞히면 통과! 위에서부터 차례로 도전해요.`}</p></div>
@@ -182,7 +185,7 @@ function draw(sub) { const all = BANK.q[sub] || [], out = [];
 let Q = null;
 function quiz(sub) { Q = {sub, list: draw(sub), i: 0, ok: [], wrong: [], hints: ((prog().fails || {})[sub] || 0) > 0 ? HINTS : 0, t0: Date.now()}; const P = prog(); if (!P.start) P.start = Date.now(); P.tries = P.tries || {}; P.tries[sub] = (P.tries[sub] || 0) + 1; setProg(P); ask(); }
 function ask() { window.scrollTo(0, 0); const it = Q.list[Q.i], n = Q.list.length, pass = Math.min(BANK.pass, n);
-  const O = BANK.order, si = O.indexOf(Q.sub), PP = prog(), part = it.t === 'OX' ? '⭕❌ OX 퀴즈' : it.t === '객관식' ? '③ 객관식' : '✎ 서답형(주관식)', nAll = O.length * 6, nNow = si * 6 + Q.i + 1;
+  const O = BANK.order, si = O.indexOf(Q.sub), PP = prog(); tell(`${si + 1}.${Q.sub} ${Q.i + 1}/${n}번 푸는 중`); const part = it.t === 'OX' ? '⭕❌ OX 퀴즈' : it.t === '객관식' ? '③ 객관식' : '✎ 서답형(주관식)', nAll = O.length * 6, nNow = si * 6 + Q.i + 1;
   app.innerHTML = `<div class="subjchips">${O.map((s, k) => `<span class="${PP.passed[s] ? 'ok' : k === si ? 'now' : ''}">${PP.passed[s] ? '✔' : k + 1} ${esc(s)}</span>`).join('')}</div>
     <div class="where">지금 <b>${si + 1}번째 과목 '${esc(Q.sub)}'</b>의 <b>${part}</b> 구간 · 전체 ${nAll}문제 중 <b>${nNow}번째</b></div>
     <div class="qhead"><span>🔔 ${esc(Q.sub)} (${si + 1}/${O.length})</span><span>⏱ ${mmss(Date.now() - (prog().start || Date.now()))} · ${Q.i + 1} / ${n}</span></div>
@@ -208,6 +211,7 @@ function ask() { window.scrollTo(0, 0); const it = Q.list[Q.i], n = Q.list.lengt
     judge(ok, it.t === 'OX' ? it.a : `${it.a}. ${it.o[it.a - 1]}`); });
 }
 async function result() { window.scrollTo(0, 0); const n = Q.list.length, got = Q.ok.filter(Boolean).length, pass = Math.min(BANK.pass, n), ok = got >= pass;
+  tell(`${Q.sub} ${got}/${n} ${ok ? '통과!' : '아쉽게 탈락'}`);
   if (ok) { const P = prog(); P.passed[Q.sub] = {score: got, qn: n, at: Date.now()}; setProg(P);
     const idx = BANK.order.indexOf(Q.sub) + 1, all = BANK.order.every(s => P.passed[s]);
     record({edu: 'gb', g: ME.g, c: ME.c, n: ME.n, name: ME.name, score: idx, qn: BANK.order.length, watch: 100, pledge: `${Q.sub} 통과 (${got}/${n}, ${(P.tries || {})[Q.sub] || 1}번째 도전)`, dev: ''});
@@ -229,7 +233,7 @@ async function result() { window.scrollTo(0, 0); const n = Q.list.length, got = 
 
 /* ---------- 📜 골든벨 이야기 (처음 한 번 · 과목 목록에서 다시 보기) ---------- */
 const EVENT = {day: '12월 17일(목)', time: '5~7교시 (13:30~16:05)', place: '천곡중학교 강당'};
-function story(then) { let i = 0; const subs = BANK.order.filter(s => s !== '고교학점제');
+function story(then) { tell('이야기 보는 중'); let i = 0; const subs = BANK.order.filter(s => s !== '고교학점제');
   const S = [
     {who: '🔔', t: '종지기의 부름', h: `${esc(ME.nick || ME.name)} 학생, 종소리가 들리는가?`, b: `<div class="say">나는 천곡중 강당의 큰 종을 지키는 <b>종지기</b>라네. 머지않아 이 종을 울릴 단 한 사람을 가리는 날이 온다네.</div>
       <div class="flow"><div><b class="n">📅</b><span><b>${EVENT.day}</b> ${EVENT.time}</span></div><div><b class="n">📍</b><span><b>${EVENT.place}</b></span></div><div><b class="n">🎓</b><span>2026학년도 3학년 <b>교과·진로 골든벨</b></span></div></div>`},
@@ -260,7 +264,7 @@ const startNext = () => { const c = BANK.order.find(s => !prog().passed[s]); c ?
 
 /* ---------- 📖 공부방: 그 과목 문제를 카드로 익히기 (정답을 모두 열어 봐야 다시 도전) ---------- */
 const ansText = (q) => q.t === 'OX' ? q.a : q.t === '객관식' ? `${q.a}. ${q.o[q.a - 1]}` : q.a.split(SL).join(' 또는 ');
-function study(sub) { window.scrollTo(0, 0); const list = shuffle(BANK.q[sub] || []), seen = new Set();
+function study(sub) { tell(`${sub} 공부방`); window.scrollTo(0, 0); const list = shuffle(BANK.q[sub] || []), seen = new Set();
   app.innerHTML = `<div class="hero"><div class="bell">📖</div><h1>${esc(sub)} 공부방</h1><p>카드를 눌러 정답과 풀이를 확인해요. <b>모두 열어 보면</b> 다시 도전할 수 있어요.</p></div>
     <div class="bar" style="margin:6px 0 12px"><i id="sb" style="width:0%"></i></div>
     <div class="ladder">${list.map((q, k) => `<button class="step" data-k="${k}" type="button" style="grid-template-columns:48px 1fr"><span class="no">${q.t === 'OX' ? 'OX' : q.t === '객관식' ? '③' : '✎'}</span>

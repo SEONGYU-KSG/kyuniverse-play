@@ -157,6 +157,7 @@ const eduOf = (id) => CFG.edus.find(e => e.id === id);
 
 /* ---------- 학생 ---------- */
 let ME = LS.get('me', null);
+function tell(a) { try { if (window.parent !== window) window.parent.postMessage({kyu: 'act', app: 'insung', a: String(a).slice(0, 30)}, '*'); } catch (e) {} }
 function hd() { $('hd').innerHTML = ME ? `${ME.g}학년 ${ME.c}반 ${ME.n}번<br>${esc(ME.name)}` : ''; }
 function home() {
   hd(); window.scrollTo(0, 0);
@@ -178,7 +179,7 @@ function home() {
 }
 const doneMap = () => LS.get('done', {});
 const meKey = () => ME ? `${ME.g}-${ME.c}-${ME.n}-${ME.name}` : '';
-function list() {
+function list() { tell("교육 고르는 중");
   hd(); window.scrollTo(0, 0); const D = doneMap()[meKey()] || {};
   const open = CFG.edus.filter(e => e.open !== false);
   app.innerHTML = `<div class="hero"><h1>🌱 교육 고르기</h1><p>${esc(ME.name)} 학생, 반가워요! 오늘 배울 교육을 골라요.</p></div>
@@ -205,7 +206,7 @@ function frame(i, body) {
     <div class="row"><button class="btn ghost" id="bk" type="button" style="color:#fff;border-color:#fff">← 교육 목록</button></div>`;
   $('bk').onclick = () => { stopYT(); list(); };
 }
-function go(i) { S.step = i; keep(); [stepVideo, stepCards, stepQuiz, stepPledge, stepCert][i](); }
+function go(i) { tell(['영상 보는 중', '핵심 정리 보는 중', '문제 푸는 중', '다짐 쓰는 중', '이수 도장 받음'][i] || ''); S.step = i; keep(); [stepVideo, stepCards, stepQuiz, stepPledge, stepCert][i](); }
 
 // ① 영상: 유튜브 플레이어로 실제로 본 시간을 셈 (건너뛰기로는 안 쌓임)
 let YT_P = null, YT_T = null;
