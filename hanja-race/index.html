@@ -1532,14 +1532,14 @@ function raceReward(order, me) {
   const g = G;
   if (!g.reward) { g.reward = { st: 'wait' };
     const q = new URLSearchParams({ api: 'race', t: ST.ticket, rank: me.rank, n: order.length, h: order.filter(r => !r.bot && (r.me || !r.ai)).length, ok: me.quiz.ok });
-    fetch(KYU_URL + '?' + q.toString(), { cache: 'no-store' }).then(r => r.json()).then(o => { g.reward = o && !o.error ? { st: 'ok', d: o.d || 0, left: o.left, c: o.c } : { st: 'no', why: o && o.error }; })
+    fetch(KYU_URL + '?' + q.toString(), { cache: 'no-store' }).then(r => r.json()).then(o => { g.reward = o && !o.error ? { st: 'ok', d: o.d || 0, left: o.left, c: o.c, x: o.x || 0, full: o.full } : { st: 'no', why: o && o.error }; })
       .catch(() => { g.reward = { st: 'no' }; }).then(() => { if (G === g && $('#over').classList.contains('on')) { const el = $('#rwd'); if (el) el.outerHTML = raceRewardHtml(g.reward); } });
   }
   return raceRewardHtml(g.reward);
 }
 function raceRewardHtml(w) {
   if (!w || w.st === 'wait') return '<p class="note" id="rwd">🪙 엽전을 받는 중…</p>';
-  if (w.st === 'ok') return w.d ? `<p id="rwd" style="font-size:18px">🪙 엽전 <b>+${w.d}냥</b>을 받았어요!${w.c != null ? ` (지갑 ${w.c}냥)` : ''} <span class="note">오늘 남은 보상 ${w.left}판</span></p>` : '<p id="rwd" class="note">🪙 오늘 받을 수 있는 경주 엽전(5판)을 다 받았어요. 내일 또 와요!</p>';
+  if (w.st === 'ok') return w.d || w.x ? `<p id="rwd" style="font-size:18px">${w.d ? `🪙 엽전 <b>+${w.d}냥</b>을 받았어요!` : ''}${w.x ? ` ⭐ 공부 경험치 <b>+${w.x}</b>` : ''}${w.c != null ? ` (지갑 ${w.c}냥)` : ''} <span class="note">오늘 남은 보상 ${w.left}판</span></p>` : '<p id="rwd" class="note">' + (w.full ? '🪙 오늘 놀이터에서 받을 수 있는 엽전(100냥)을 다 받았어요. 내일 또 와요!' : '🪙 오늘 받을 수 있는 경주 엽전(5판)을 다 받았어요. 내일 또 와요!') + '</p>';
   return `<p id="rwd" class="note">🪙 엽전을 받지 못했어요${w.why === 'ticket' ? ' (입장권이 지났어요. 뀨니버스 놀이터에서 다시 들어와 주세요)' : ' (연결을 확인해 주세요)'}.</p>`;
 }
 function finishRace() {
